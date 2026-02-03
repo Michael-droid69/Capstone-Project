@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Class Schedule</title>
+	<style>
+		:root{--accent:#2b7a78;--muted:#666}
+		body{font-family:Segoe UI, Roboto, Arial, sans-serif;margin:24px;background:#f7f9fa;color:#093}
+		.container{max-width:1000px;margin:0 auto}
+		h1{color:var(--accent);margin-bottom:8px}
+		.controls{display:flex;gap:12px;align-items:center;margin:12px 0}
+		select,input,button{padding:8px 10px;border:1px solid #d0d7db;border-radius:6px}
+		.schedule{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+		.schedule th{background:linear-gradient(180deg,#f0f4f5,#e9f0f0);padding:10px;border-bottom:1px solid #e6ecec;text-align:left}
+		.schedule td{padding:12px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+		.time-col{width:110px;font-weight:600;color:var(--muted)}
+		.class-item{background:#eef6f6;padding:6px 8px;border-radius:6px;margin-bottom:6px;display:inline-block}
+		@media (max-width:720px){
+			.schedule thead{display:none}
+			.schedule tr{display:block;margin-bottom:12px;border-radius:8px;border:1px solid #e6ecec;overflow:hidden}
+			.schedule td{display:flex;justify-content:space-between}
+			.time-col{flex:0 0 120px}
+			.day-label{display:block;font-weight:700;color:var(--accent);margin-bottom:6px}
+		}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<h1>Class Schedule</h1>
+		<div class="controls">
+			<label for="filter">Filter day:</label>
+			<select id="filter">
+				<option value="all">All Days</option>
+				<option>Monday</option>
+				<option>Tuesday</option>
+				<option>Wednesday</option>
+				<option>Thursday</option>
+				<option>Friday</option>
+			</select>
+
+			<label for="search">Search:</label>
+			<input id="search" placeholder="e.g. Math" />
+
+			<button id="clear">Clear</button>
+		</div>
+
+		<table class="schedule" id="schedule">
+			<thead>
+				<tr>
+					<th class="time-col">Time</th>
+					<th>Monday</th>
+					<th>Tuesday</th>
+					<th>Wednesday</th>
+					<th>Thursday</th>
+					<th>Friday</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td class="time-col">08:00 - 09:30</td>
+					<td><div class="class-item">Math 101<br><small>Room A</small></div></td>
+					<td></td>
+					<td><div class="class-item">History 201<br><small>Room C</small></div></td>
+					<td></td>
+					<td><div class="class-item">Physics 102<br><small>Lab</small></div></td>
+				</tr>
+				<tr>
+					<td class="time-col">09:45 - 11:15</td>
+					<td></td>
+					<td><div class="class-item">Chemistry 110<br><small>Room B</small></div></td>
+					<td></td>
+					<td><div class="class-item">English 120<br><small>Room D</small></div></td>
+					<td></td>
+				</tr>
+				<tr>
+					<td class="time-col">11:30 - 13:00</td>
+					<td><div class="class-item">Computer Sci 150<br><small>Lab</small></div></td>
+					<td></td>
+					<td><div class="class-item">Art 101<br><small>Studio</small></div></td>
+					<td></td>
+					<td></td>
+				</tr>
+			</tbody>
+		</table>
+
+		<h3 style="margin-top:18px">Add class (quick)</h3>
+		<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+			<input id="new-time" placeholder="Time (e.g. 14:00 - 15:30)" />
+			<select id="new-day">
+				<option>Monday</option>
+				<option>Tuesday</option>
+				<option>Wednesday</option>
+				<option>Thursday</option>
+				<option>Friday</option>
+			</select>
+			<input id="new-title" placeholder="Class title" />
+			<input id="new-room" placeholder="Room" />
+			<button id="add-class">Add</button>
+		</div>
+	</div>
+
+	<script>
+		const filter = document.getElementById('filter');
+		const search = document.getElementById('search');
+		const clear = document.getElementById('clear');
+		const table = document.getElementById('schedule');
+
+		function applyFilters(){
+			const day = filter.value; const q = search.value.trim().toLowerCase();
+			const rows = table.tBodies[0].rows;
+			for(const row of rows){
+				let rowMatch = false;
+				const cells = Array.from(row.cells);
+				cells.forEach((cell,i)=>{
+					// i===0 is time column
+					if(i===0) return;
+					const dayName = table.tHead.rows[0].cells[i].textContent;
+					const cellText = cell.textContent.trim().toLowerCase();
+					const dayFiltered = (day==='all' || day===dayName);
+					const searchMatched = q==='' || cellText.includes(q) || row.cells[0].textContent.toLowerCase().includes(q);
+					const visible = dayFiltered && searchMatched;
+					cell.style.display = visible ? '' : 'none';
+					if(visible) rowMatch = true;
+				});
+				// hide entire row if all day cells hidden
+				row.style.display = rowMatch ? '' : 'none';
+			}
+		}
+
+		filter.addEventListener('change', applyFilters);
+		search.addEventListener('input', applyFilters);
+		clear.addEventListener('click', ()=>{filter.value='all';search.value='';applyFilters();});
+
+		// Add class quick handler
+		document.getElementById('add-class').addEventListener('click', ()=>{
+			const time = document.getElementById('new-time').value.trim();
+			const day = document.getElementById('new-day').value;
+			const title = document.getElementById('new-title').value.trim();
+			const room = document.getElementById('new-room').value.trim();
+			if(!time||!title) return alert('Please provide time and title');
+
+			// find row matching time or create one
+			const tbody = table.tBodies[0];
+			let targetRow = null;
+			for(const r of tbody.rows) if(r.cells[0].textContent.trim()===time) targetRow = r;
+			if(!targetRow){
+				targetRow = tbody.insertRow();
+				const timeCell = targetRow.insertCell(); timeCell.className='time-col'; timeCell.textContent = time;
+				// create empty cells for days
+				for(let i=0;i<5;i++) targetRow.insertCell();
+			}
+
+			// find day column index from header
+			const headers = Array.from(table.tHead.rows[0].cells).map(h=>h.textContent.trim());
+			const dayIndex = headers.indexOf(day);
+			if(dayIndex<0) return;
+			const cell = targetRow.cells[dayIndex];
+			const div = document.createElement('div');
+			div.className='class-item';
+			div.innerHTML = `${title}<br><small>${room}</small>`;
+			cell.appendChild(div);
+			document.getElementById('new-time').value='';document.getElementById('new-title').value='';document.getElementById('new-room').value='';
+			applyFilters();
+		});
+	</script>
+</body>
+</html>
+
